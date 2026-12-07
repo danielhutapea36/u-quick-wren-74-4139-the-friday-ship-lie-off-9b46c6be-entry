@@ -34,6 +34,31 @@ def validate(text):
     return failures
 
 
+def self_test():
+    """Run the gate's validation negatives and boundaries; exit non-zero on any surprise."""
+    cases = [
+        ("", False),
+        ("   ", False),
+        ("x" * 141, False),
+        ("bad\x01line", False),
+        ("two\nlines", False),
+        ("12345", False),
+        ("x", True),
+        ("y" * 140, True),
+        (ENTRY, True),
+    ]
+    bad = 0
+    for text, should_pass in cases:
+        ok = not validate(text)
+        if ok != should_pass:
+            print("self-test FAILED: %r expected pass=%s" % (text[:30], should_pass))
+            bad += 1
+    if bad:
+        return 1
+    print("self-test: %d/%d cases as expected" % (len(cases), len(cases)))
+    return 0
+
+
 def emit(text, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
@@ -49,6 +74,8 @@ def emit(text, out_dir):
 
 
 def main():
+    if "--self-test" in sys.argv:
+        return self_test()
     failures = validate(ENTRY)
     if failures:
         print("gate FAILED: " + "; ".join(failures), file=sys.stderr)
